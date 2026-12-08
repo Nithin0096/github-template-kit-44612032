@@ -1,30 +1,23 @@
-# Mini Project: Messy Data Cleaning Assistant
+# Messy Data Cleaning Assistant (AI-60)
 
-## Problem
-Contact lists often contain inconsistent names, phone numbers, emails, city spellings, dates, and duplicate records. Cleaning by hand is slow, while letting an AI rewrite rows directly makes changes difficult to control.
+A Streamlit app that reviews messy contact data, gets AI suggestions for cleaning rules, lets you approve or reject each rule, and applies approved changes with pandas. The app records every change so the cleaned CSV can be checked.
 
-## What I built
-A Streamlit app that profiles a contacts CSV, asks a Groq-hosted language model to suggest cleaning rules, previews each suggestion, and applies only the rules a person approves. pandas performs the calculations and all data changes.
+## Demo
 
-## Project structure
-- `app.py` handles uploads, reports, review decisions, apply actions, downloads, and search.
-- `cleaner.py` validates and profiles data, calculates quality scores, previews fixes, applies approved rules, and records logs.
-- `llm.py` calls Groq, loads prompts, parses JSON, and validates model output.
-- `prompts/` contains the system, rule, city mapping, explanation, and search prompts.
-- `data/` contains a reproducible 130-row synthetic dataset and edge-case CSVs.
+[![Watch the project demo](../docs/demo.gif)](../docs/demo.mp4)
 
-## AI boundaries
-- The model may suggest fixes from a fixed list; it never edits or returns dataset rows.
-- pandas computes counts, scores, previews, searches, and every change.
-- Suggestions are validated and previewed before a person approves or rejects them.
-- Names, phones, and emails are masked by default. The full CSV is not sent to the model.
-- The sample data is synthetic and uses reserved example email domains.
+[Open the full demo video](../docs/demo.mp4)
 
-## Results
-The project README documents automated tests, live Groq checks, and a recorded end-to-end demo. The demo shows the sample changing from 130 to 120 rows with the score improving from 74.4 to 98.3; every approved change is logged.
+## Presentation
 
-## Links
-- [Source repository](https://github.com/Nithin0096/messy-data-cleaning-project)
-- [Live app](https://nithin0096-messy-data-cleaning-project-app-ahpkfr.streamlit.app/)
-- [Project README](../README.md)
-- [Project presentation](../productivity/Messy%20Data%20Cleaning%20Assistant%20-%20Nithin.pptx)
+[Messy Data Cleaning Assistant presentation](../productivity/Messy%20Data%20Cleaning%20Assistant%20-%20Nithin.pptx)
+
+## Architecture
+
+The Streamlit interface records your decisions, pandas validates and changes the data, and the Groq API suggests possible rules. No change is applied until you approve it.
+
+[View the architecture and request flow](../README.md#system-design-and-architecture)
+
+## Project README
+
+The [main README](../README.md) includes the full project details, demo, presentation, architecture diagrams, data design, AI workflow, and test results.
