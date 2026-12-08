@@ -29,25 +29,136 @@ Ten extra test files for edge cases are in `data/test_inputs/` (empty file, head
 
 ---
 
-## How it works
+## System design and architecture
 
+### Architecture
+
+```mermaid
+flowchart LR
+    U(["👤 User<br/>in the browser"])
+
+    subgraph CLOUD["Streamlit Community Cloud"]
+        UI["<b>app.py</b><br/>Streamlit UI<br/>+ session state"]
+        CORE["<b>cleaner.py</b> · pandas core<br/>validate · profile · score<br/>fix library · preview<br/>apply · log · search"]
+        LLM["<b>llm.py</b> · Groq layer<br/>prompts · error handling<br/>JSON validator"]
+        P[("prompts/<br/>rules v1 / v2<br/>city · explain")]
+        S[("Secrets<br/>GROQ_API_KEY")]
+        OUT[/"Downloads<br/>cleaned CSV<br/>cleaning_log.csv<br/>cleaning_report.json"/]
+    end
+
+    G["<b>Groq API</b><br/>openai/gpt-oss-120b"]
+
+    U <-->|"upload · approve / reject"| UI
+    UI <-->|"profile · preview · apply"| CORE
+    UI <-->|"masked samples ⇄ validated rules"| LLM
+    UI --> OUT
+    LLM -.->|reads| P
+    LLM -.->|reads| S
+    LLM <-->|"HTTPS · JSON mode"| G
 ```
-CSV upload ──► pandas: validate + profile + quality score
-                    │
-                    ├──► Groq: explain report  (aggregate numbers only)
-                    ├──► Groq: suggest rules   (profile + ≤8 masked samples per column)
-                    └──► Groq: map city names  (distinct city values + counts)
-                                │
-                      validator: keep only allowed fixes on allowed columns
-                                │
-            You: Approve / Reject each rule (pandas before/after preview on your data)
-                                │
-              pandas: apply approved fixes in a fixed safe order
-                                │
-         Row counts before/after · quality score before/after · full change log
-                                │
-          Downloads: cleaned CSV · cleaning_log.csv · cleaning_report.json
+
+The app has three layers. **app.py** only shows things and records your decisions. **cleaner.py** is the only code that counts or changes data, using pandas. **llm.py** is the only code that talks to Groq, and everything Groq returns is validated before the UI sees it.
+
+### Request flow (input to output)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as User
+    participant UI as app.py (Streamlit)
+    participant C as cleaner.py (pandas)
+    participant L as llm.py
+    participant G as Groq API
+
+    U->>UI: Upload CSV (or Use sample CSV)
+    UI->>C: load_csv() validates columns
+    C-->>UI: DataFrame (all text) or a clear error
+    UI->>C: profile()
+    C-->>UI: missing, duplicates, invalid formats, quality score
+    U->>UI: Get AI cleaning suggestions
+    UI->>C: ai_rules_payload() and city_values_payload()
+    C-->>UI: counts + up to 8 masked samples per column
+    UI->>L: suggest_rules() and suggest_city_mapping()
+    L->>G: prompt in JSON mode
+    G-->>L: JSON reply
+    L-->>UI: valid rules + auto-rejected items with reasons
+    UI->>C: preview_rule() for each rule, on a copy
+    C-->>UI: real before / after rows
+    U->>UI: Approve or Reject each card, then Apply
+    UI->>C: apply_rules(approved rules only)
+    C-->>UI: cleaned data, step log, cell-level change log
+    UI-->>U: rows and score before / after, downloads
 ```
+
+### Components
+
+| Component | File | Responsibility | Key functions |
+|---|---|---|---|
+| UI | `app.py` | Upload, report, rule cards, Approve/Reject, Apply, downloads, search. Keeps state in `st.session_state` | `search_box` |
+| pandas core | `cleaner.py` | Every count and every change to the data | `load_csv`, `profile`, `duplicate_masks`, `ai_rules_payload`, `preview_rule`, `apply_rules`, `search_rows`, `FIX_LIBRARY` |
+| LLM layer | `llm.py` | Read the key, load prompts, call Groq, parse and validate JSON, turn API errors into plain messages | `get_api_key`, `chat`, `parse_json`, `validate_rules`, `validate_city_mapping`, `suggest_rules`, `explain_report` |
+| Prompts | `prompts/*.md` | Plain-text templates, loaded at runtime | — |
+| Data | `data/` | Synthetic sample (130 rows) + 10 edge-case CSVs | `scripts/generate_data.py` |
+| Tests | `tests/` | 40 pytest tests, including an end-to-end app test with simulated Groq replies | — |
+
+### Where AI is used, and where it must not be
+
+| Task | Done by | Why |
+|---|---|---|
+| Read and validate the CSV; all counts, percentages, duplicates, quality score | pandas | Numbers must be exact |
+| Explain the report in plain language | AI | Wording only; it receives the pandas numbers and is told not to compute |
+| Decide which fix suits which problem | AI suggests, **you decide** | It may only pick from the 11 fixes in `FIX_LIBRARY` |
+| Group city spelling variants (Madras → Chennai) | AI suggests, **you review** each mapping | Needs world knowledge pandas doesn't have |
+| Change a cell or remove a row | **pandas only** | The brief's critical rule; the AI never sees or returns rows to edit |
+| Before/after previews, row counts, change log, search | pandas | Must show what really happens, not what the AI claims |
+
+### Data structures
+
+| Structure | What it holds |
+|---|---|
+| DataFrame | Every column read as text (`dtype=str`), so loading changes nothing (leading zeros kept). The original row index is kept for the log |
+| Profile (dict) | `rows`, `missing_cells`, exact and case-insensitive duplicate counts, per column `missing / missing_pct / distinct / non_standard / invalid`, `quality_score`, `score_parts` |
+| Rule (from AI) | `column, issue, fix, example_before, example_after`, where `fix` must be a key of `FIX_LIBRARY` and allowed on that column |
+| City mapping | List of `{variant, standard}`, edited in a table, applied with a case- and space-insensitive lookup |
+| Step log (`StepResult`) | `step, column, fix, source, rows_before, rows_after, cells_changed, rows_removed, notes, timestamp` |
+| Cell change log | `step, fix, row_number, record_id, column, old_value, new_value` (removed rows appear as `(row removed)`) |
+| `cleaning_report.json` | Model, prompt version, masking on/off, rows and score before/after, steps, approved / rejected / undecided rules, invalid AI output, city mappings applied and edited |
+
+### Error handling
+
+| Failure | Caught in | What the user sees |
+|---|---|---|
+| Empty file, header only, not a CSV, wrong or misnamed columns, semicolon-separated | `load_csv` | A specific message, with rename hints for near-misses |
+| No API key | `get_api_key` | Sidebar error; AI buttons disabled; pandas report still works |
+| Wrong key (401), rate limit (429), retired model (404), timeout, no connection | `llm.chat` | A plain message, e.g. "Groq rate limit reached (429). Wait a minute…" |
+| Reply is not JSON, or has no `rules` list | `parse_json`, `validate_rules` | "The AI's reply was not valid JSON, so nothing was used" |
+| Invented fix, unknown column, fix on the wrong column, duplicate rule, made-up city value | validators | Listed as "rejected automatically" with the reason |
+| AI returns nothing | `app.py` | "The AI returned no valid rules for this file." |
+| Reply cut off by the token limit | `llm.chat` | "The AI ran out of output tokens before answering" |
+| Entirely empty column | `profile`, payload | Warning shown; the AI gets no samples for it; fixes on it change nothing |
+
+### Security and privacy
+
+- **API key:** read from Streamlit secrets, or a local `.env`. Both are git-ignored, only `.env.example` is committed, and the key is never shown in the UI.
+- **What goes to Groq:**
+  - **Rules prompt:** profile counts plus at most 8 distinct sample values per column. Names, phones and emails are masked by default (letters → a/A, digits → 9).
+  - **City prompt:** distinct city names and their counts.
+  - **Explanation prompt:** aggregate numbers only.
+  - **Never sent:** the whole file and extra columns.
+- **AI output is untrusted:** it is parsed as data, checked against the fix list, and can't run code. It can only point at a pandas function that you then approve.
+- **Data:** synthetic only, with reserved `example.com / .org / .net` email domains.
+
+### Tech stack
+
+| Tool | Why it's used |
+|---|---|
+| Streamlit | Whole UI in Python, free hosting on Community Cloud |
+| pandas | Every count, filter and data change |
+| Groq API (`groq` SDK) | Fast LLM inference, free tier, JSON mode |
+| `openai/gpt-oss-120b` | Current Groq production model; reliable JSON output |
+| python-dotenv | Loads the key from `.env` when running locally |
+| pytest + Streamlit AppTest | Unit and end-to-end tests without network or key |
+| Faker | Generates the synthetic dataset |
 
 ### How the critical rule is enforced
 
