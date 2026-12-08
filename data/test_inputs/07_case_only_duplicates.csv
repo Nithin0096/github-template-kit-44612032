@@ -1,0 +1,4 @@
+record_id,full_name,phone,email,city,signup_date
+D001,Priya Raman,+919876501234,priya.raman@example.com,Chennai,2024-05-10
+D002,PRIYA RAMAN,+919876501234,Priya.Raman@Example.com,chennai,2024-05-10
+D003,Arjun Mehta,+919812345678,arjun.mehta@example.org,Pune,2024-06-01
