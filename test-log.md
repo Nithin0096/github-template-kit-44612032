@@ -31,7 +31,7 @@ Test files live in `data/test_inputs/`. The main sample is `data/messy_contacts.
 
 ## Part B — live Groq runs (to do with your key)
 
-Model: `llama-3.3-70b-versatile` (shown in the sidebar). Use the **Prompt check** table the app shows after each suggestion run; it is computed in code.
+Model: `openai/gpt-oss-120b` (shown in the sidebar). Use the **Prompt check** table the app shows after each suggestion run; it is computed in code.
 
 | # | Test input | What to check | Result | Status |
 |---|---|---|---|---|

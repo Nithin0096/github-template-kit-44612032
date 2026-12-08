@@ -15,7 +15,7 @@ from pathlib import Path
 
 from cleaner import AI_RULE_FIXES, FIX_LIBRARY, REQUIRED_COLUMNS, ROW_LEVEL, fix_catalog_text
 
-DEFAULT_MODEL = "llama-3.3-70b-versatile"
+DEFAULT_MODEL = "openai/gpt-oss-120b"  # Groq production model (llama-3.3-70b-versatile was retired Aug 2026)
 PROMPTS_DIR = Path(__file__).resolve().parent / "prompts"
 RULE_FIELDS = ["column", "issue", "fix", "example_before", "example_after"]
 PROMPT_VERSIONS = {"v2 (with worked example)": "suggest_rules_v2", "v1 (original)": "suggest_rules_v1"}
@@ -85,16 +85,21 @@ def chat(prompt: str, api_key: str, model: str, json_mode: bool, max_tokens: int
     except ImportError:
         raise LLMError("The 'groq' package is not installed. Run: pip install -r requirements.txt")
 
-    client = Groq(api_key=api_key, timeout=45, max_retries=1)
+    client = Groq(api_key=api_key, timeout=60, max_retries=1)
     kwargs = {
         "model": model,
         "messages": [
             {"role": "system", "content": load_prompt("system")},
             {"role": "user", "content": prompt},
         ],
-        "temperature": 0.1,
-        "max_tokens": max_tokens,
+        "temperature": 0.2,
+        "max_completion_tokens": max_tokens,
     }
+    if is_reasoning_model(model):
+        # gpt-oss models think before answering. Keep thinking short, leave it out of the
+        # reply, and give extra token room so the final answer isn't cut off.
+        kwargs["max_completion_tokens"] = max_tokens + 3000
+        kwargs["extra_body"] = {"reasoning_effort": "low", "include_reasoning": False}
     if json_mode:
         kwargs["response_format"] = {"type": "json_object"}
 
@@ -117,10 +122,17 @@ def chat(prompt: str, api_key: str, model: str, json_mode: bool, max_tokens: int
     except APIStatusError as exc:
         raise LLMError(f"Groq API error ({exc.status_code}): {_short(exc)}")
 
-    content = (response.choices[0].message.content or "").strip() if response.choices else ""
+    choice = response.choices[0] if response.choices else None
+    content = (choice.message.content or "").strip() if choice else ""
     if not content:
+        if choice is not None and choice.finish_reason == "length":
+            raise LLMError("The AI ran out of output tokens before answering. Try again, or use fewer sample values.")
         raise LLMError("The AI returned an empty response. Try again.")
     return content
+
+
+def is_reasoning_model(model: str) -> bool:
+    return model.startswith("openai/gpt-oss")
 
 
 def _short(exc: Exception, limit: int = 200) -> str:

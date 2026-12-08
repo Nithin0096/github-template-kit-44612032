@@ -98,3 +98,46 @@ def test_both_prompt_versions_differ_only_by_the_worked_example():
     removed = [line for line in v1 if line not in v2]
     assert removed == []
     assert any("Example of one correct rule" in line for line in added)
+
+
+def test_request_settings_for_default_reasoning_model(monkeypatch):
+    """gpt-oss gets low reasoning effort, hidden reasoning and extra token room; JSON mode is kept."""
+    captured = {}
+
+    class FakeMessage:
+        content = '{"rules": []}'
+
+    class FakeChoice:
+        message = FakeMessage()
+        finish_reason = "stop"
+
+    class FakeResponse:
+        choices = [FakeChoice()]
+
+    def fake_create(self, **kwargs):
+        captured.update(kwargs)
+        return FakeResponse()
+
+    monkeypatch.setattr("groq.resources.chat.completions.Completions.create", fake_create)
+    out = llm.chat("hi", api_key="gsk_fake", model=llm.DEFAULT_MODEL, json_mode=True, max_tokens=2000)
+    assert out == '{"rules": []}'
+    assert llm.DEFAULT_MODEL == "openai/gpt-oss-120b"
+    assert captured["extra_body"] == {"reasoning_effort": "low", "include_reasoning": False}
+    assert captured["max_completion_tokens"] == 5000
+    assert captured["response_format"] == {"type": "json_object"}
+
+
+def test_truncated_reply_gives_clear_message(monkeypatch):
+    class FakeMessage:
+        content = ""
+
+    class FakeChoice:
+        message = FakeMessage()
+        finish_reason = "length"
+
+    class FakeResponse:
+        choices = [FakeChoice()]
+
+    monkeypatch.setattr("groq.resources.chat.completions.Completions.create", lambda self, **k: FakeResponse())
+    with pytest.raises(llm.LLMError, match="ran out of output tokens"):
+        llm.chat("hi", api_key="gsk_fake", model=llm.DEFAULT_MODEL, json_mode=True)
