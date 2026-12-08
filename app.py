@@ -93,6 +93,29 @@ def search_box(data: pd.DataFrame, key: str) -> pd.DataFrame:
     return shown
 
 
+def city_mapping_for_search(data: pd.DataFrame, key: str) -> dict:
+    """variant -> standard city name, so a search for one city also finds its other spellings.
+
+    Reuses the mapping from 'Get AI cleaning suggestions' when it exists for this table,
+    otherwise asks for it once and caches it. If that fails, search still works without it.
+    """
+    if key == "search_original" and st.session_state.get("city"):
+        return {m["variant"]: m["standard"] for m in st.session_state.city.valid}
+    cache_key = f"{key}_city_map"
+    sig = hashlib.md5(pd.util.hash_pandas_object(data["city"].fillna(""), index=False).values.tobytes()).hexdigest()
+    cached = st.session_state.get(cache_key)
+    if cached and cached["sig"] == sig:
+        return cached["mapping"]
+    mapping = {}
+    try:
+        res = llm.suggest_city_mapping(cleaner.city_values_payload(data), api_key, model)
+        mapping = {m["variant"]: m["standard"] for m in res.valid}
+    except llm.LLMError:
+        pass
+    st.session_state[cache_key] = {"sig": sig, "mapping": mapping}
+    return mapping
+
+
 def ai_search(data: pd.DataFrame, key: str) -> pd.DataFrame:
     """The AI turns your sentence into a filter; pandas finds the rows."""
     q_col, b_col = st.columns([4, 1])
@@ -112,8 +135,10 @@ def ai_search(data: pd.DataFrame, key: str) -> pd.DataFrame:
         with st.spinner("Turning your question into a filter…"):
             try:
                 cities = [v["value"] for v in cleaner.city_values_payload(data)]
-                st.session_state[state_key] = {"question": question.strip(), "error": None,
-                                               "result": llm.parse_search(question, cities, api_key, model)}
+                result = llm.parse_search(question, cities, api_key, model)
+                if result.data.get("city_values"):
+                    city_mapping_for_search(data, key)
+                st.session_state[state_key] = {"question": question.strip(), "error": None, "result": result}
             except llm.LLMError as exc:
                 st.session_state[state_key] = {"question": question.strip(), "error": str(exc), "result": None}
     saved = st.session_state.get(state_key)
@@ -123,10 +148,16 @@ def ai_search(data: pd.DataFrame, key: str) -> pd.DataFrame:
         st.error(saved["error"])
         return data
     res: llm.AIResult = saved["result"]
-    st.markdown(f"**Understood as:** {cleaner.describe_filter(res.data)}")
+    spec = res.data
+    if spec.get("city_values"):
+        all_cities = [v["value"] for v in cleaner.city_values_payload(data)]
+        spec, added = cleaner.expand_city_values(spec, all_cities, city_mapping_for_search(data, key))
+        if added:
+            st.caption("➕ Also included from the AI city mapping: " + ", ".join(added))
+    st.markdown(f"**Understood as:** {cleaner.describe_filter(spec)}")
     for note in res.invalid:
         st.caption(f"⚠️ {note}")
-    shown, notes = cleaner.apply_filter(data, res.data)
+    shown, notes = cleaner.apply_filter(data, spec)
     if shown.empty:
         st.info(f"No rows match '{saved['question']}'.")
     else:
