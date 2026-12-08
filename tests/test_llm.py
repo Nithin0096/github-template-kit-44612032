@@ -141,3 +141,45 @@ def test_truncated_reply_gives_clear_message(monkeypatch):
     monkeypatch.setattr("groq.resources.chat.completions.Completions.create", lambda self, **k: FakeResponse())
     with pytest.raises(llm.LLMError, match="ran out of output tokens"):
         llm.chat("hi", api_key="gsk_fake", model=llm.DEFAULT_MODEL, json_mode=True)
+
+
+# --- Plain-English search: AI side ----------------------------------------------
+
+CITIES = ["Coimbatore", "Kovai", "Coimbatur", "coimbatore", "Pune"]
+
+
+def test_search_spec_matches_city_case_insensitively_and_coerces_month():
+    spec, notes = llm.validate_search_spec({"filter": {"city_values": ["COIMBATORE", "Kovai"], "signup_month": "1"}}, CITIES)
+    assert spec == {"city_values": ["Coimbatore", "Kovai", "coimbatore"], "signup_month": 1}
+    assert notes == []
+
+
+def test_search_spec_drops_bad_values_with_notes():
+    spec, notes = llm.validate_search_spec(
+        {"filter": {"city_values": ["Atlantis"], "signup_month": 13, "shoe_size": 9, "date_from": "31/01/2024",
+                    "phone_contains": "98-765", "unsupported": "sort by age"}}, CITIES)
+    assert spec == {"city_values": [], "phone_contains": "98765"}
+    joined = " | ".join(notes)
+    for expected in ("shoe_size", "atlantis", "signup_month", "YYYY-MM-DD", "sort by age"):
+        assert expected in joined
+
+
+def test_search_spec_with_nothing_usable_raises():
+    with pytest.raises(llm.LLMError, match="Couldn't turn that request"):
+        llm.validate_search_spec({"filter": {"colour": "blue"}}, CITIES)
+    with pytest.raises(llm.LLMError, match="no 'filter'"):
+        llm.validate_search_spec(["not", "a", "dict"], CITIES)
+
+
+def test_parse_search_sends_only_question_and_city_names(monkeypatch):
+    sent = {}
+
+    def fake_chat(prompt, api_key, model, json_mode, max_tokens=2000):
+        sent["prompt"] = prompt
+        return '{"filter": {"city_values": ["Coimbatore", "Kovai"], "signup_month": 5}}'
+
+    monkeypatch.setattr(llm, "chat", fake_chat)
+    res = llm.parse_search("coimbatore fifth month signup date", CITIES, "key", "model")
+    assert res.data == {"city_values": ["Coimbatore", "Kovai", "coimbatore"], "signup_month": 5}  # lower-case spelling added by the validator
+    assert "coimbatore fifth month signup date" in sent["prompt"] and "{{" not in sent["prompt"]
+    assert "@" not in sent["prompt"]  # no emails / rows in the prompt

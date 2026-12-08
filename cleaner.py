@@ -216,6 +216,69 @@ def search_rows(df: pd.DataFrame, query: str, columns: list[str] | None = None) 
     return df[mask]
 
 
+MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July",
+               "August", "September", "October", "November", "December"]
+
+
+def apply_filter(df: pd.DataFrame, spec: dict) -> tuple[pd.DataFrame, list[str]]:
+    """Run a validated search filter with pandas. Read-only: returns matching rows and notes.
+
+    spec keys (all optional): name_contains, city_values, signup_month, signup_year,
+    date_from, date_to, email_contains, phone_contains.
+    """
+    mask = pd.Series(True, index=df.index)
+    notes = []
+    if spec.get("name_contains"):
+        q = normalise_for_compare(pd.Series([spec["name_contains"]])).iloc[0]
+        mask &= as_bool(normalise_for_compare(df["full_name"]).str.contains(q, regex=False))
+    if "city_values" in spec:
+        mask &= as_bool(df["city"].isin(spec["city_values"]))
+    if spec.get("email_contains"):
+        mask &= as_bool(normalise_for_compare(df["email"]).str.contains(spec["email_contains"].lower(), regex=False))
+    if spec.get("phone_contains"):
+        digits = df["phone"].fillna("").astype(str).str.replace(r"\D", "", regex=True)
+        mask &= as_bool(digits.str.contains(spec["phone_contains"], regex=False))
+    date_keys = [k for k in ("signup_month", "signup_year", "date_from", "date_to") if k in spec]
+    if date_keys:
+        parsed = parse_dates(df["signup_date"])
+        before = mask.copy()
+        mask &= parsed.notna()
+        if "signup_month" in spec:
+            mask &= as_bool(parsed.dt.month.eq(spec["signup_month"]))
+        if "signup_year" in spec:
+            mask &= as_bool(parsed.dt.year.eq(spec["signup_year"]))
+        if "date_from" in spec:
+            mask &= as_bool(parsed.ge(pd.Timestamp(spec["date_from"])))
+        if "date_to" in spec:
+            mask &= as_bool(parsed.le(pd.Timestamp(spec["date_to"])))
+        skipped = int((before & parsed.isna()).sum())
+        if skipped:
+            notes.append(f"{skipped} row(s) otherwise matching have a missing or unreadable signup_date, so they can't be checked against the date filter.")
+    return df[mask], notes
+
+
+def describe_filter(spec: dict) -> str:
+    """Plain-English version of a filter, shown to the user before results."""
+    parts = []
+    if spec.get("name_contains"):
+        parts.append(f"name contains '{spec['name_contains']}'")
+    if "city_values" in spec:
+        parts.append("city is " + (" / ".join(spec["city_values"]) if spec["city_values"] else "(no matching city in the data)"))
+    if "signup_month" in spec:
+        parts.append(f"signup month is {MONTH_NAMES[spec['signup_month'] - 1]}")
+    if "signup_year" in spec:
+        parts.append(f"signup year is {spec['signup_year']}")
+    if "date_from" in spec:
+        parts.append(f"signed up on or after {spec['date_from']}")
+    if "date_to" in spec:
+        parts.append(f"signed up on or before {spec['date_to']}")
+    if spec.get("email_contains"):
+        parts.append(f"email contains '{spec['email_contains']}'")
+    if spec.get("phone_contains"):
+        parts.append(f"phone contains {spec['phone_contains']}")
+    return " · ".join(parts) if parts else "(no filter)"
+
+
 def case_duplicate_groups(df: pd.DataFrame, limit: int = 10) -> pd.DataFrame:
     """Groups of rows that match after ignoring case/spacing/record_id but are not exact copies."""
     compare_cols = [c for c in REQUIRED_COLUMNS if c != "record_id"]

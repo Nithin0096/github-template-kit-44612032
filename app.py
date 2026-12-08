@@ -67,8 +67,15 @@ def visible(df: pd.DataFrame, cols: list[str]) -> pd.DataFrame:
     return out
 
 
+SEARCH_NAME, SEARCH_AI = "🔍 By name", "💬 Ask in plain English (AI)"
+
+
 def search_box(data: pd.DataFrame, key: str) -> pd.DataFrame:
-    """Search box above a table: filters rows by name with pandas (read-only)."""
+    """Search above a table. Read-only: it only filters what you see, the data is not changed."""
+    mode = st.radio("Search mode", [SEARCH_NAME, SEARCH_AI], horizontal=True, key=f"{key}_mode",
+                    label_visibility="collapsed")
+    if mode == SEARCH_AI:
+        return ai_search(data, key)
     q_col, all_col = st.columns([4, 1])
     query = q_col.text_input("🔍 Search by name", key=f"{key}_query", placeholder="e.g. priya raman",
                              help="Ignores letter case and extra spaces. Only filters what you see; the data is not changed.")
@@ -83,6 +90,52 @@ def search_box(data: pd.DataFrame, key: str) -> pd.DataFrame:
             st.info(f"No rows match '{query.strip()}'.")
         else:
             st.caption(f"{len(shown)} of {len(data)} rows match '{query.strip()}'.")
+    return shown
+
+
+def ai_search(data: pd.DataFrame, key: str) -> pd.DataFrame:
+    """The AI turns your sentence into a filter; pandas finds the rows."""
+    q_col, b_col = st.columns([4, 1])
+    question = q_col.text_input(
+        "💬 Ask in plain English", key=f"{key}_ai_q",
+        placeholder="e.g. people in Coimbatore who signed up in the first month",
+        help="Only your question and the list of city names go to the AI, never the rows. pandas runs the filter.")
+    with b_col:
+        st.write("")
+        st.write("")
+        go = st.button("Search", key=f"{key}_ai_go", type="primary", width="stretch",
+                       disabled=not (api_key and question.strip()))
+    if not api_key:
+        st.caption("Add a Groq API key to use plain-English search.")
+    state_key = f"{key}_ai_result"
+    if go:
+        with st.spinner("Turning your question into a filter…"):
+            try:
+                cities = [v["value"] for v in cleaner.city_values_payload(data)]
+                st.session_state[state_key] = {"question": question.strip(), "error": None,
+                                               "result": llm.parse_search(question, cities, api_key, model)}
+            except llm.LLMError as exc:
+                st.session_state[state_key] = {"question": question.strip(), "error": str(exc), "result": None}
+    saved = st.session_state.get(state_key)
+    if not saved:
+        return data
+    if saved["error"]:
+        st.error(saved["error"])
+        return data
+    res: llm.AIResult = saved["result"]
+    st.markdown(f"**Understood as:** {cleaner.describe_filter(res.data)}")
+    for note in res.invalid:
+        st.caption(f"⚠️ {note}")
+    shown, notes = cleaner.apply_filter(data, res.data)
+    if shown.empty:
+        st.info(f"No rows match '{saved['question']}'.")
+    else:
+        st.caption(f"{len(shown)} of {len(data)} rows match '{saved['question']}' (filtered by pandas).")
+    for note in notes:
+        st.caption(f"ℹ️ {note}")
+    with st.expander("What was sent to the AI, and what it returned"):
+        st.code(res.prompt, language="markdown")
+        st.code(res.raw, language="json")
     return shown
 
 

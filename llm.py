@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import os
 import re
+from datetime import datetime
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -260,6 +261,76 @@ def explain_report(summary: dict, api_key: str, model: str) -> AIResult:
     prompt = load_prompt("explain_report", REPORT_JSON=json.dumps(summary, indent=1))
     raw = chat(prompt, api_key, model, json_mode=False, max_tokens=600)
     return AIResult(prompt=prompt, raw=raw, data=raw)
+
+
+SEARCH_KEYS = {"name_contains", "city_values", "signup_month", "signup_year",
+               "date_from", "date_to", "email_contains", "phone_contains", "unsupported"}
+
+
+def validate_search_spec(data: object, city_values: list[str]) -> tuple[dict, list[str]]:
+    """Check the AI's filter. Returns (clean spec, notes about anything dropped)."""
+    raw = data.get("filter", data) if isinstance(data, dict) else None
+    if not isinstance(raw, dict):
+        raise LLMError("The AI's reply had no 'filter' object, so the search couldn't run.")
+    spec, notes = {}, []
+    for key in raw:
+        if key not in SEARCH_KEYS:
+            notes.append(f"Ignored unknown filter '{key}'")
+    for key in ("name_contains", "email_contains"):
+        val = raw.get(key)
+        if isinstance(val, str) and val.strip():
+            spec[key] = val.strip()[:60]
+    if raw.get("phone_contains") is not None:
+        digits = re.sub(r"\D", "", str(raw["phone_contains"]))
+        if 0 < len(digits) <= 12:
+            spec["phone_contains"] = digits
+        else:
+            notes.append("Ignored phone filter: needs 1-12 digits")
+    if "city_values" in raw:
+        vals = raw["city_values"] if isinstance(raw["city_values"], list) else [raw["city_values"]]
+        norm = lambda v: re.sub(r"\s+", " ", str(v)).strip().lower()
+        wanted = {norm(v) for v in vals if str(v).strip()}
+        matched = [v for v in city_values if norm(v) in wanted]
+        unknown = sorted(w for w in wanted if w not in {norm(v) for v in city_values})
+        if unknown:
+            notes.append("Not in the data, ignored: " + ", ".join(unknown))
+        spec["city_values"] = matched
+    for key, lo, hi in (("signup_month", 1, 12), ("signup_year", 1900, 2100)):
+        if raw.get(key) is not None:
+            try:
+                num = int(str(raw[key]).strip())
+            except ValueError:
+                num = None
+            if num is not None and lo <= num <= hi:
+                spec[key] = num
+            else:
+                notes.append(f"Ignored {key} '{raw[key]}': not a valid value")
+    for key in ("date_from", "date_to"):
+        if raw.get(key):
+            try:
+                spec[key] = datetime.strptime(str(raw[key]).strip(), "%Y-%m-%d").strftime("%Y-%m-%d")
+            except ValueError:
+                notes.append(f"Ignored {key} '{raw[key]}': use YYYY-MM-DD")
+    if "date_from" in spec and "date_to" in spec and spec["date_from"] > spec["date_to"]:
+        notes.append("date_from was after date_to, so both were ignored")
+        spec.pop("date_from"), spec.pop("date_to")
+    if isinstance(raw.get("unsupported"), str) and raw["unsupported"].strip():
+        notes.append("Part of the request can't be searched: " + raw["unsupported"].strip()[:150])
+    if not any(k in spec for k in SEARCH_KEYS - {"unsupported"}):
+        raise LLMError("Couldn't turn that request into a filter. Try naming a city, a month, a year or a name.")
+    return spec, notes
+
+
+def parse_search(question: str, city_values: list[str], api_key: str, model: str) -> AIResult:
+    """The AI turns a plain-English request into a filter; pandas runs it (cleaner.apply_filter)."""
+    question = (question or "").strip()
+    if not question:
+        raise LLMError("Type what you're looking for first.")
+    prompt = load_prompt("search_query", CITY_VALUES_JSON=json.dumps(city_values), QUESTION=question[:300])
+    raw = chat(prompt, api_key, model, json_mode=True, max_tokens=400)
+    data = parse_json(raw)
+    spec, notes = validate_search_spec(data, city_values)
+    return AIResult(prompt=prompt, raw=raw, data=spec, invalid=notes)
 
 
 def rules_diagnostics(result: AIResult, issue_cols: set[str], no_effect: int) -> dict:
