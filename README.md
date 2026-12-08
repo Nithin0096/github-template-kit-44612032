@@ -236,13 +236,14 @@ Full details: [`test-log.md`](test-log.md).
 
 These are automated: `pytest -q` → **49 passed** (on pandas 3.0 + Streamlit 1.68, and on pandas 2.2 + Streamlit 1.50). AI error handling (invalid JSON, invented fixes, 401, 429, no key) is tested with simulated Groq replies.
 
-**Part B: live Groq runs on the deployed app — 8 / 8 PASS** (model `openai/gpt-oss-120b`, 8 Dec 2026; raw AI replies in `docs/live-runs/`):
+**Part B: live Groq runs on the deployed app — 10 checks, all PASS after one fix** (model `openai/gpt-oss-120b`, 8 Dec 2026; raw AI replies in `docs/live-runs/`):
 - Rule suggestions on the sample: all suggestions in 6 runs used valid fix codes; the validator rejected none.
 - City mapping: every real variant mapped correctly in 6/6 runs. The validator caught a made-up variant (`"hyd..."`) and a no-op (`Delhi → Delhi`). `New Delhi → Delhi` is flagged for human review.
 - Report explanation: every number matched the pandas report; no invented numbers. One claim was misleading: it blamed low validity on invalid values rather than fixable ones.
 - Entirely empty column: the AI got no samples for it and suggested no email fix.
 - Case-only duplicates: the AI suggested the right fix. Applying it live took 3 → 2 rows and the score from 82.2 → 100.
 - Already-clean file: the AI returned no rules and no mappings.
+- Plain-English search: *coimbatore city on date for first month* → 3 rows and *coimbatore fifth month singnup date* → 3 rows, both correct. *coimbatore april* first missed the 3 *Kovai* rows. I fixed it by adding spellings from the city mapping, and the re-check found 4 rows.
 - Full demo run with human decisions (New Delhi unticked; 3 suggestions rejected): 130 → 120 rows, quality score 74.4 → 97.7, 423 cells changed, all logged.
 
 Two real failures on the first deploy were handled with clear messages: a wrong key (401) and a retired model (404). The 404 is why the app now uses `openai/gpt-oss-120b`.
