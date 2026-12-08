@@ -1,4 +1,4 @@
-# 🧹 Messy Data Cleaning Assistant (AI-60)
+ext # 🧹 Messy Data Cleaning Assistant (AI-60)
 
 A Streamlit app that finds problems in a messy contacts CSV, asks an LLM (via the Groq API) to **suggest** cleaning rules, lets you **approve or reject** each one, and then runs only the approved fixes **with pandas**. You download a cleaned CSV and a log of every change.
 
@@ -339,20 +339,3 @@ tests/                 pytest: pandas core, AI-output handling, end-to-end app t
 test-log.md            Test results (pass / fail) and prompt re-test
 .env.example           Template for the API key (no secrets)
 ```
-
-
----
-
-## Portfolio layout
-
-This project also includes the T.I.M.E. Generative AI portfolio folders, following the template structure used in the reference repository.
-
-| Folder or file | Contents |
-|---|---|
-| [1-prompt-templates](1-prompt-templates/) | Prompt worksheet and score sheet; project prompts remain in [prompts/](prompts/) |
-| [2-ai-coding](2-ai-coding/) | AI coding template section |
-| [3-productivity](3-productivity/) | Your project presentation and productivity notes |
-| [4-mini-project](4-mini-project/) | Messy Data Cleaning Assistant project write-up |
-| [day1](day1/) | Hallucination log and tool comparison worksheets |
-| [5-reflection.md](5-reflection.md) | Reflection worksheet |
-| [lab-inputs](lab-inputs/) | Fictional sample emails from the template kit |
