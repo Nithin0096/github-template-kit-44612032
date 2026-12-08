@@ -18,7 +18,7 @@ from cleaner import AI_RULE_FIXES, FIX_LIBRARY, REQUIRED_COLUMNS, ROW_LEVEL, fix
 DEFAULT_MODEL = "llama-3.3-70b-versatile"
 PROMPTS_DIR = Path(__file__).resolve().parent / "prompts"
 RULE_FIELDS = ["column", "issue", "fix", "example_before", "example_after"]
-PROMPT_VERSIONS = {"v1 (original)": "suggest_rules_v1"}
+PROMPT_VERSIONS = {"v2 (with worked example)": "suggest_rules_v2", "v1 (original)": "suggest_rules_v1"}
 
 
 class LLMError(Exception):
