@@ -31,6 +31,7 @@ Test files live in `data/test_inputs/`. The main sample is `data/messy_contacts.
 | 18 | **Live:** wrong key in Streamlit Secrets | Clear message, no crash | "Groq rejected the API key (401). Check GROQ_API_KEY in your secrets or .env file." (happened for real on the first deploy) | PASS |
 | 19 | **Live:** retired model | Clear message, no crash | "Model 'llama-3.3-70b-versatile' was not found on Groq…" (happened for real: Groq retired it for free-tier keys in Aug 2026; switched to `openai/gpt-oss-120b`) | PASS |
 | 20 | Search box: `suhani pandya`, `  PRIYA   raman`, `nobody`, `a.b(`, empty | Finds messy names ignoring case/spaces; clear message when nothing matches; no crash on symbols; data unchanged | `suhani pandya` → 1 of 130 rows (`  SUHANI PANDYA   `); `nobody` → "No rows match"; `a.b(` → no match, no error; empty → all rows; data identical before/after | PASS |
+| 21 | **Live:** Groq JSON mode fails on the city-mapping call | Clear message, rest of the page still works | "City mapping failed: The AI could not produce valid JSON this time. Click the button again to retry." Rule suggestions still loaded; a second click worked (happened for real during the demo run) | PASS |
 
 ## Part B — live Groq runs (deployed app, 8 Dec 2026)
 
@@ -45,6 +46,7 @@ Model: `openai/gpt-oss-120b`. Raw replies: `docs/live-runs/`.
 | L5 | `06_entirely_empty_column.csv` | No format fixes suggested for `email` | AI received `"entirely_empty": true, "samples": []` for email and suggested **no** email rule. 4 rules for the other columns. (City mapping on this file missed `Kovai → Coimbatore`.) | PASS |
 | L6 | `07_case_only_duplicates.csv` | AI suggests `drop_case_insensitive_duplicates` | Suggested it (and correctly no exact-duplicate rule). Approved all 5 cards on this test file and applied live: 3 → 2 rows, score 82.2 → 100.0, 3 cells changed, D002 removed, 5 steps logged | PASS |
 | L7 | `08_already_clean.csv` | Few or no rules | Returned `{"rules": []}` and `{"mappings": []}`; app showed "The AI returned no valid rules for this file." Nothing to apply | PASS |
+| L8 | Sample CSV, full demo run with human decisions | Approve/reject, apply, log | 10 rules + 27 city mappings. Approved 7 rules + city mapping (New Delhi → Delhi unticked); rejected `blank_invalid_email` and both `fill_missing_unknown`. Result: 130 → 120 rows, score 74.4 → 97.7, 423 cells changed, 10 rows removed, 8 steps logged | PASS |
 
 ## Prompt change and re-test
 
