@@ -2,7 +2,7 @@
 
 Two kinds of tests are recorded here:
 
-- **Part A – pandas, validation and error handling.** These have been run. They are automated in `tests/` (`pytest -q` → 40 passed, on pandas 3.0 / Streamlit 1.68 and on pandas 2.2 / Streamlit 1.50). Where the AI is involved, the Groq reply is *simulated* so the app's handling can be checked without a key or network.
+- **Part A – pandas, validation and error handling.** These have been run. They are automated in `tests/` (`pytest -q` → 48 passed, on pandas 3.0 / Streamlit 1.68 and on pandas 2.2 / Streamlit 1.50). Where the AI is involved, the Groq reply is *simulated* so the app's handling can be checked without a key or network.
 - **Part B – live Groq runs.** Run on the deployed app (https://nithin0096-messy-data-cleaning-project-app-ahpkfr.streamlit.app/) on 8 Dec 2026 with model `openai/gpt-oss-120b`. The raw AI replies are saved in `docs/live-runs/`, and `python scripts/score_live_runs.py` recomputes the Prompt-check numbers from them with the app's own code.
 
 Test files live in `data/test_inputs/`. The main sample is `data/messy_contacts.csv` (130 rows).
@@ -32,6 +32,7 @@ Test files live in `data/test_inputs/`. The main sample is `data/messy_contacts.
 | 19 | **Live:** retired model | Clear message, no crash | "Model 'llama-3.3-70b-versatile' was not found on Groq…" (happened for real: Groq retired it for free-tier keys in Aug 2026; switched to `openai/gpt-oss-120b`) | PASS |
 | 20 | Search box: `suhani pandya`, `  PRIYA   raman`, `nobody`, `a.b(`, empty | Finds messy names ignoring case/spaces; clear message when nothing matches; no crash on symbols; data unchanged | `suhani pandya` → 1 of 130 rows (`  SUHANI PANDYA   `); `nobody` → "No rows match"; `a.b(` → no match, no error; empty → all rows; data identical before/after | PASS |
 | 21 | **Live:** Groq JSON mode fails on the city-mapping call | Clear message, rest of the page still works | "City mapping failed: The AI could not produce valid JSON this time. Click the button again to retry." Rule suggestions still loaded; a second click worked (happened for real during the demo run) | PASS |
+| 22 | Plain-English search (simulated AI reply): "coimbatore city on date for first month", plus bad replies | Filter shown as "Understood as"; pandas finds rows incl. spelling variants; bad values dropped with notes | City = Coimbatore / Kovai / Coimbatur / coimbatore, month = January → 3 of 130 rows (C0069, C0053 *Coimbatur*, C0038). Month 5 → 3 rows. Made-up city, month 13, unknown key → dropped with notes; nothing usable → clear error | PASS |
 
 ## Part B — live Groq runs (deployed app, 8 Dec 2026)
 

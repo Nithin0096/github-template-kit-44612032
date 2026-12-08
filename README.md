@@ -95,9 +95,9 @@ sequenceDiagram
 | Component | File | Responsibility | Key functions |
 |---|---|---|---|
 | UI | `app.py` | Upload, report, rule cards, Approve/Reject, Apply, downloads, search. Keeps state in `st.session_state` | `search_box` |
-| pandas core | `cleaner.py` | Every count and every change to the data | `load_csv`, `profile`, `duplicate_masks`, `ai_rules_payload`, `preview_rule`, `apply_rules`, `search_rows`, `FIX_LIBRARY` |
-| LLM layer | `llm.py` | Read the key, load prompts, call Groq, parse and validate JSON, turn API errors into plain messages | `get_api_key`, `chat`, `parse_json`, `validate_rules`, `validate_city_mapping`, `suggest_rules`, `explain_report` |
-| Prompts | `prompts/*.md` | Plain-text templates, loaded at runtime | — |
+| pandas core | `cleaner.py` | Every count and every change to the data, and every search | `load_csv`, `profile`, `duplicate_masks`, `ai_rules_payload`, `preview_rule`, `apply_rules`, `search_rows`, `apply_filter`, `FIX_LIBRARY` |
+| LLM layer | `llm.py` | Read the key, load prompts, call Groq, parse and validate JSON, turn API errors into plain messages | `get_api_key`, `chat`, `parse_json`, `validate_rules`, `validate_city_mapping`, `suggest_rules`, `explain_report`, `parse_search`, `validate_search_spec` |
+| Prompts | `prompts/*.md` | Plain-text templates, loaded at runtime (rules v1/v2, city mapping, explanation, search) | — |
 | Data | `data/` | Synthetic sample (130 rows) + 10 edge-case CSVs | `scripts/generate_data.py` |
 | Tests | `tests/` | 40 pytest tests, including an end-to-end app test with simulated Groq replies | — |
 
@@ -110,7 +110,8 @@ sequenceDiagram
 | Decide which fix suits which problem | AI suggests, **you decide** | It may only pick from the 11 fixes in `FIX_LIBRARY` |
 | Group city spelling variants (Madras → Chennai) | AI suggests, **you review** each mapping | Needs world knowledge pandas doesn't have |
 | Change a cell or remove a row | **pandas only** | The brief's critical rule; the AI never sees or returns rows to edit |
-| Before/after previews, row counts, change log, search | pandas | Must show what really happens, not what the AI claims |
+| Turn a plain-English search into a filter | AI suggests, **you see "Understood as"** | It picks fields and city spellings from a fixed list; it never sees rows |
+| Before/after previews, row counts, change log, running every search | pandas | Must show what really happens, not what the AI claims |
 
 ### Data structures
 
@@ -144,6 +145,7 @@ sequenceDiagram
   - **Rules prompt:** profile counts plus at most 8 distinct sample values per column. Names, phones and emails are masked by default (letters → a/A, digits → 9).
   - **City prompt:** distinct city names and their counts.
   - **Explanation prompt:** aggregate numbers only.
+  - **Search prompt:** your question and the distinct city names.
   - **Never sent:** the whole file and extra columns.
 - **AI output is untrusted:** it is parsed as data, checked against the fix list, and can't run code. It can only point at a pandas function that you then approve.
 - **Data:** synthetic only, with reserved `example.com / .org / .net` email domains.
@@ -228,11 +230,11 @@ The app shows the exact prompt sent and the raw reply for every call ("What was 
 
 Full details: [`test-log.md`](test-log.md).
 
-**Part A: pandas, validation and error handling — 21 / 21 PASS.** Includes both required edge cases:
+**Part A: pandas, validation and error handling — 22 / 22 PASS.** Includes both required edge cases:
 - **Entirely empty column** (`06_entirely_empty_column.csv`): flagged as 100% empty, no crash, no format fix changes anything, and the AI receives no samples for it.
 - **Records that differ only in letter case** (`07_case_only_duplicates.csv`): detected as a case-insensitive duplicate (not an exact one), removed only after approval, first record kept, removal logged.
 
-These are automated: `pytest -q` → **40 passed** (on pandas 3.0 + Streamlit 1.68, and on pandas 2.2 + Streamlit 1.50). AI error handling (invalid JSON, invented fixes, 401, 429, no key) is tested with simulated Groq replies.
+These are automated: `pytest -q` → **48 passed** (on pandas 3.0 + Streamlit 1.68, and on pandas 2.2 + Streamlit 1.50). AI error handling (invalid JSON, invented fixes, 401, 429, no key) is tested with simulated Groq replies.
 
 **Part B: live Groq runs on the deployed app — 8 / 8 PASS** (model `openai/gpt-oss-120b`, 8 Dec 2026; raw AI replies in `docs/live-runs/`):
 - Rule suggestions on the sample: all suggestions in 6 runs used valid fix codes; the validator rejected none.
@@ -294,7 +296,9 @@ streamlit run app.py
 
 Click **Use sample CSV** to try it without uploading anything.
 
-Use the **🔍 Search by name** box above the original and the cleaned table to find a person. It ignores letter case and extra spaces, so `priya raman` also finds `  PRIYA   Raman `. Tick **Search all columns** to search phone, email, city and dates too. Search only filters the view (pandas, no AI) and never changes the data.
+Above the original and the cleaned table there are two ways to search. Neither one changes the data.
+- **🔍 By name:** type part of a name. Letter case and extra spaces don't matter, so `priya raman` also finds `  PRIYA   Raman `. Tick **Search all columns** to search phone, email, city and dates too. This runs in pandas, with no AI.
+- **💬 Ask in plain English (AI):** type a request such as *coimbatore city, signed up in the first month*. The AI turns it into a filter (city = Coimbatore / Kovai / Coimbatur / coimbatore, signup month = January) and the app shows **Understood as: …** so you can check it. pandas then finds the rows. Only your question and the list of city names go to the AI, never the rows. Unknown cities, impossible months and invented filter names are dropped with a visible note.
 
 Tests: `pip install -r requirements-dev.txt && pytest -q`
 Regenerate the dataset: `python scripts/generate_data.py`

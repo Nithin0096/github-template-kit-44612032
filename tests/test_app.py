@@ -34,6 +34,8 @@ FAKE_CITY = {"mappings": [{"variant": "Madras", "standard": "Chennai"}, {"varian
 
 
 def fake_chat(prompt, api_key, model, json_mode, max_tokens=2000):
+    if "REQUEST:" in prompt:
+        return json.dumps({"filter": {"city_values": ["Coimbatore", "Kovai", "Coimbatur", "coimbatore"], "signup_month": 1}})
     if "Suggest cleaning rules" in prompt:
         return json.dumps(FAKE_RULES)
     if "city" in prompt and "mappings" in prompt:
@@ -133,3 +135,16 @@ def test_search_box_filters_preview(app):
     assert any("1 of 130 rows match" in c.value for c in at.caption)
     at.text_input(key="search_original_query").set_value("no such person").run()
     assert any("No rows match" in i.value for i in at.info)
+
+
+def test_plain_english_search(app):
+    at = app
+    at.button(key="load_sample").click().run()
+    at.radio(key="search_original_mode").set_value("💬 Ask in plain English (AI)").run()
+    at.text_input(key="search_original_ai_q").set_value("coimbatore city on date for first month").run()
+    at.button(key="search_original_ai_go").click().run()
+    assert not at.exception
+    assert any("Understood as:" in m.value and "January" in m.value for m in at.markdown)
+    preview = at.dataframe[0].value
+    assert sorted(preview["record_id"]) == ["C0038", "C0053", "C0069"]
+    assert any("3 of 130 rows match" in c.value for c in at.caption)

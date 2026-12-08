@@ -179,3 +179,28 @@ def test_search_never_changes_the_data():
     snapshot = df.copy()
     cleaner.search_rows(df, "suhani pandya")
     pd.testing.assert_frame_equal(df, snapshot)
+
+
+# --- Plain-English search: pandas side ------------------------------------------
+
+def test_filter_city_variants_and_month():
+    df = cleaner.load_csv((DATA / "messy_contacts.csv").read_bytes())
+    coimbatore = ["Coimbatore", "Kovai", "Coimbatur", "coimbatore"]
+    jan, notes = cleaner.apply_filter(df, {"city_values": coimbatore, "signup_month": 1})
+    assert sorted(jan["record_id"]) == ["C0038", "C0053", "C0069"]   # includes the 'Coimbatur' spelling
+    may, _ = cleaner.apply_filter(df, {"city_values": coimbatore, "signup_month": 5})
+    assert len(may) == 3
+    assert any("unreadable signup_date" in n for n in notes)
+
+
+def test_filter_never_changes_data_and_empty_city_list_matches_nothing():
+    df = cleaner.load_csv((DATA / "messy_contacts.csv").read_bytes())
+    snapshot = df.copy()
+    out, _ = cleaner.apply_filter(df, {"city_values": []})
+    assert out.empty
+    pd.testing.assert_frame_equal(df, snapshot)
+
+
+def test_describe_filter_is_readable():
+    text = cleaner.describe_filter({"city_values": ["Coimbatore", "Kovai"], "signup_month": 5})
+    assert text == "city is Coimbatore / Kovai · signup month is May"
