@@ -67,6 +67,25 @@ def visible(df: pd.DataFrame, cols: list[str]) -> pd.DataFrame:
     return out
 
 
+def search_box(data: pd.DataFrame, key: str) -> pd.DataFrame:
+    """Search box above a table: filters rows by name with pandas (read-only)."""
+    q_col, all_col = st.columns([4, 1])
+    query = q_col.text_input("🔍 Search by name", key=f"{key}_query", placeholder="e.g. priya raman",
+                             help="Ignores letter case and extra spaces. Only filters what you see; the data is not changed.")
+    with all_col:
+        st.write("")
+        st.write("")
+        all_cols = st.checkbox("Search all columns", key=f"{key}_all")
+    columns = list(data.columns) if all_cols else ["full_name"]
+    shown = cleaner.search_rows(data, query, columns)
+    if query.strip():
+        if shown.empty:
+            st.info(f"No rows match '{query.strip()}'.")
+        else:
+            st.caption(f"{len(shown)} of {len(data)} rows match '{query.strip()}'.")
+    return shown
+
+
 init_state()
 
 
@@ -150,7 +169,8 @@ st.success(f"Loaded **{st.session_state.file_name}**: {len(df)} rows × {len(df.
 extras = cleaner.extra_columns(df)
 if extras:
     st.info(f"Extra column(s) kept as they are and never sent to the AI: {', '.join(extras)}")
-st.dataframe(df, height=260, width="stretch")
+shown_df = search_box(df, "search_original")
+st.dataframe(shown_df, height=260, width="stretch")
 
 
 # ---------------------------------------------------------------------------
@@ -426,7 +446,8 @@ if city_edited:
                                                         for e in city_edited))
 
 st.subheader("Cleaned data")
-st.dataframe(cleaned, height=260, width="stretch")
+shown_clean = search_box(cleaned, "search_cleaned")
+st.dataframe(shown_clean, height=260, width="stretch")
 
 report = {
     "generated_at": datetime.now().isoformat(timespec="seconds"),

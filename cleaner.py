@@ -201,6 +201,21 @@ def duplicate_masks(df: pd.DataFrame) -> tuple[pd.Series, pd.Series]:
     return exact, ci
 
 
+def search_rows(df: pd.DataFrame, query: str, columns: list[str] | None = None) -> pd.DataFrame:
+    """Rows where any of `columns` (default: full_name) contains the query.
+
+    Ignores letter case and extra spaces, so 'priya raman' finds '  PRIYA   Raman '.
+    Plain text match (no regex). Read-only: returns a filtered view, never changes data.
+    """
+    q = re.sub(r"\s+", " ", query or "").strip().lower()
+    if not q:
+        return df
+    mask = pd.Series(False, index=df.index)
+    for col in columns or ["full_name"]:
+        mask |= as_bool(normalise_for_compare(df[col]).str.contains(q, regex=False))
+    return df[mask]
+
+
 def case_duplicate_groups(df: pd.DataFrame, limit: int = 10) -> pd.DataFrame:
     """Groups of rows that match after ignoring case/spacing/record_id but are not exact copies."""
     compare_cols = [c for c in REQUIRED_COLUMNS if c != "record_id"]

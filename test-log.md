@@ -2,7 +2,7 @@
 
 Two kinds of tests are recorded here:
 
-- **Part A – pandas, validation and error handling.** These have been run. They are automated in `tests/` (`pytest -q` → 37 passed, on pandas 3.0 / Streamlit 1.68 and on pandas 2.2 / Streamlit 1.50). Where the AI is involved, the Groq reply is *simulated* so the app's handling can be checked without a key or network.
+- **Part A – pandas, validation and error handling.** These have been run. They are automated in `tests/` (`pytest -q` → 40 passed, on pandas 3.0 / Streamlit 1.68 and on pandas 2.2 / Streamlit 1.50). Where the AI is involved, the Groq reply is *simulated* so the app's handling can be checked without a key or network.
 - **Part B – live Groq runs.** Run on the deployed app (https://nithin0096-messy-data-cleaning-project-app-ahpkfr.streamlit.app/) on 8 Dec 2026 with model `openai/gpt-oss-120b`. The raw AI replies are saved in `docs/live-runs/`, and `python scripts/score_live_runs.py` recomputes the Prompt-check numbers from them with the app's own code.
 
 Test files live in `data/test_inputs/`. The main sample is `data/messy_contacts.csv` (130 rows).
@@ -30,6 +30,7 @@ Test files live in `data/test_inputs/`. The main sample is `data/messy_contacts.
 | 17 | Nothing applied before approval | Data unchanged by profiling and previews | `test_preview_and_profile_never_modify_the_data` passes; `applied` stays empty until Apply is clicked | PASS |
 | 18 | **Live:** wrong key in Streamlit Secrets | Clear message, no crash | "Groq rejected the API key (401). Check GROQ_API_KEY in your secrets or .env file." (happened for real on the first deploy) | PASS |
 | 19 | **Live:** retired model | Clear message, no crash | "Model 'llama-3.3-70b-versatile' was not found on Groq…" (happened for real: Groq retired it for free-tier keys in Aug 2026; switched to `openai/gpt-oss-120b`) | PASS |
+| 20 | Search box: `suhani pandya`, `  PRIYA   raman`, `nobody`, `a.b(`, empty | Finds messy names ignoring case/spaces; clear message when nothing matches; no crash on symbols; data unchanged | `suhani pandya` → 1 of 130 rows (`  SUHANI PANDYA   `); `nobody` → "No rows match"; `a.b(` → no match, no error; empty → all rows; data identical before/after | PASS |
 
 ## Part B — live Groq runs (deployed app, 8 Dec 2026)
 

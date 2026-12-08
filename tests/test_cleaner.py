@@ -159,3 +159,23 @@ def test_ai_payload_is_a_sample_not_the_file():
         for v in payload["columns"][col]["samples"]:
             assert set(v) <= set("aA9 .@_-+(),%")
     assert "record_id" not in str(payload["columns"]["record_id"].get("samples", ""))
+
+
+# --- Search box ---------------------------------------------------------------
+
+def test_search_finds_messy_names_ignoring_case_and_spaces():
+    df = make(full_name=["  SUHANI   PANDYA ", "Priya Raman", "priya  raman", None],
+              email=["a@example.com", "p@example.org", "x@example.org", "z@example.net"])
+    assert list(cleaner.search_rows(df, "suhani pandya").index) == [0]
+    assert list(cleaner.search_rows(df, "  PRIYA   raman").index) == [1, 2]
+    assert len(cleaner.search_rows(df, "")) == 4            # empty query shows everything
+    assert cleaner.search_rows(df, "nobody").empty
+    assert cleaner.search_rows(df, "a.b(").empty             # plain text, not regex: no crash
+    assert list(cleaner.search_rows(df, "example.org", list(df.columns)).index) == [1, 2]
+
+
+def test_search_never_changes_the_data():
+    df = cleaner.load_csv((DATA / "messy_contacts.csv").read_bytes())
+    snapshot = df.copy()
+    cleaner.search_rows(df, "suhani pandya")
+    pd.testing.assert_frame_equal(df, snapshot)

@@ -117,11 +117,11 @@ The app shows the exact prompt sent and the raw reply for every call ("What was 
 
 Full details: [`test-log.md`](test-log.md).
 
-**Part A: pandas, validation and error handling — 19 / 19 PASS.** Includes both required edge cases:
+**Part A: pandas, validation and error handling — 20 / 20 PASS.** Includes both required edge cases:
 - **Entirely empty column** (`06_entirely_empty_column.csv`): flagged as 100% empty, no crash, no format fix changes anything, and the AI receives no samples for it.
 - **Records that differ only in letter case** (`07_case_only_duplicates.csv`): detected as a case-insensitive duplicate (not an exact one), removed only after approval, first record kept, removal logged.
 
-These are automated: `pytest -q` → **37 passed** (on pandas 3.0 + Streamlit 1.68, and on pandas 2.2 + Streamlit 1.50). AI error handling (invalid JSON, invented fixes, 401, 429, no key) is tested with simulated Groq replies.
+These are automated: `pytest -q` → **40 passed** (on pandas 3.0 + Streamlit 1.68, and on pandas 2.2 + Streamlit 1.50). AI error handling (invalid JSON, invented fixes, 401, 429, no key) is tested with simulated Groq replies.
 
 **Part B: live Groq runs on the deployed app — 7 / 7 PASS** (model `openai/gpt-oss-120b`, 8 Dec 2026; raw AI replies in `docs/live-runs/`):
 - Rule suggestions on the sample: all suggestions in 6 runs used valid fix codes; the validator rejected none.
@@ -181,6 +181,8 @@ streamlit run app.py
 ```
 
 Click **Use sample CSV** to try it without uploading anything.
+
+Use the **🔍 Search by name** box above the original and the cleaned table to find a person. It ignores letter case and extra spaces, so `priya raman` also finds `  PRIYA   Raman `. Tick **Search all columns** to search phone, email, city and dates too. Search only filters the view (pandas, no AI) and never changes the data.
 
 Tests: `pip install -r requirements-dev.txt && pytest -q`
 Regenerate the dataset: `python scripts/generate_data.py`
