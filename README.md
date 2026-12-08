@@ -4,6 +4,8 @@ A Streamlit app that finds problems in a messy contacts CSV, asks an LLM (via th
 
 **Live app:** https://nithin0096-messy-data-cleaning-project-app-ahpkfr.streamlit.app/
 
+**Presentation:** [productivity/Messy Data Cleaning Assistant - Nithin.pptx](productivity/Messy%20Data%20Cleaning%20Assistant%20-%20Nithin.pptx) (7 slides, with speaker notes)
+
 > The AI suggests. You approve. pandas executes. Nothing changes without your approval.
 
 ## Demo
@@ -332,6 +334,7 @@ scripts/generate_data.py  Dataset generator
 scripts/score_live_runs.py  Recomputes Prompt-check numbers from saved live runs
 docs/live-runs/        Raw Groq replies from the live tests (v1 vs v2, edge cases)
 docs/demo.gif, demo.mp4  Demo recording of the live app (GIF preview + full MP4)
+productivity/          Project presentation (.pptx)
 tests/                 pytest: pandas core, AI-output handling, end-to-end app test
 test-log.md            Test results (pass / fail) and prompt re-test
 .env.example           Template for the API key (no secrets)
