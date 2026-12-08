@@ -121,3 +121,15 @@ def test_no_api_key_disables_ai_but_report_works(monkeypatch):
     assert "No GROQ_API_KEY" in at.sidebar.error[0].value
     ai_btn = [b for b in at.button if "Get AI" in b.label][0]
     assert ai_btn.disabled
+
+
+def test_search_box_filters_preview(app):
+    at = app
+    at.button(key="load_sample").click().run()
+    at.text_input(key="search_original_query").set_value("suhani pandya").run()
+    assert not at.exception
+    preview = at.dataframe[0].value
+    assert len(preview) == 1 and preview["full_name"].iloc[0].strip().lower() == "suhani pandya"
+    assert any("1 of 130 rows match" in c.value for c in at.caption)
+    at.text_input(key="search_original_query").set_value("no such person").run()
+    assert any("No rows match" in i.value for i in at.info)
