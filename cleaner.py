@@ -257,6 +257,24 @@ def apply_filter(df: pd.DataFrame, spec: dict) -> tuple[pd.DataFrame, list[str]]
     return df[mask], notes
 
 
+def expand_city_values(spec: dict, all_values: list[str], mapping: dict[str, str]) -> tuple[dict, list[str]]:
+    """Add every city spelling that the city mapping sends to the same standard name.
+
+    Example: AI search picked ['Coimbatore', 'Coimbatur']; mapping says Kovai -> Coimbatore,
+    so 'Kovai' is added. Returns (new spec, values added). Pure Python/pandas, no AI call.
+    """
+    if not spec.get("city_values") or not mapping:
+        return spec, []
+    norm = lambda v: re.sub(r"\s+", " ", str(v)).strip().lower()
+    lookup = {norm(k): v for k, v in mapping.items()}
+    standard = lambda v: norm(lookup.get(norm(v), v))
+    wanted = {standard(v) for v in spec["city_values"]}
+    added = [v for v in all_values if v not in spec["city_values"] and standard(v) in wanted]
+    if not added:
+        return spec, []
+    return {**spec, "city_values": list(spec["city_values"]) + added}, added
+
+
 def describe_filter(spec: dict) -> str:
     """Plain-English version of a filter, shown to the user before results."""
     parts = []

@@ -2,7 +2,7 @@
 
 Two kinds of tests are recorded here:
 
-- **Part A – pandas, validation and error handling.** These have been run. They are automated in `tests/` (`pytest -q` → 48 passed, on pandas 3.0 / Streamlit 1.68 and on pandas 2.2 / Streamlit 1.50). Where the AI is involved, the Groq reply is *simulated* so the app's handling can be checked without a key or network.
+- **Part A – pandas, validation and error handling.** These have been run. They are automated in `tests/` (`pytest -q` → 49 passed, on pandas 3.0 / Streamlit 1.68 and on pandas 2.2 / Streamlit 1.50). Where the AI is involved, the Groq reply is *simulated* so the app's handling can be checked without a key or network.
 - **Part B – live Groq runs.** Run on the deployed app (https://nithin0096-messy-data-cleaning-project-app-ahpkfr.streamlit.app/) on 8 Dec 2026 with model `openai/gpt-oss-120b`. The raw AI replies are saved in `docs/live-runs/`, and `python scripts/score_live_runs.py` recomputes the Prompt-check numbers from them with the app's own code.
 
 Test files live in `data/test_inputs/`. The main sample is `data/messy_contacts.csv` (130 rows).
@@ -48,6 +48,7 @@ Model: `openai/gpt-oss-120b`. Raw replies: `docs/live-runs/`.
 | L6 | `07_case_only_duplicates.csv` | AI suggests `drop_case_insensitive_duplicates` | Suggested it (and correctly no exact-duplicate rule). Approved all 5 cards on this test file and applied live: 3 → 2 rows, score 82.2 → 100.0, 3 cells changed, D002 removed, 5 steps logged | PASS |
 | L7 | `08_already_clean.csv` | Few or no rules | Returned `{"rules": []}` and `{"mappings": []}`; app showed "The AI returned no valid rules for this file." Nothing to apply | PASS |
 | L8 | Sample CSV, full demo run with human decisions | Approve/reject, apply, log | 10 rules + 27 city mappings. Approved 7 rules + city mapping (New Delhi → Delhi unticked); rejected `blank_invalid_email` and both `fill_missing_unknown`. Result: 130 → 120 rows, score 74.4 → 97.7, 423 cells changed, 10 rows removed, 8 steps logged | PASS |
+| L9 | Plain-English search on the live app: "coimbatore city on date for first month", "coimbatore  fifth month singnup date", "coimbatore april" | Correct filter shown; pandas returns the right rows | Jan → 3 of 130 ✓, May → 3 of 130 ✓ (typo handled). For April the AI left out **Kovai** (local name) in both prompt wordings: 1 row instead of 4 ✗. Fixed in code: the search now adds spellings from the AI city mapping (which maps Kovai → Coimbatore reliably) and lists them | Jan/May PASS; April FAIL → fixed, re-checked below |
 
 ## Prompt change and re-test
 

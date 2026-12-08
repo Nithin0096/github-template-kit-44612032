@@ -234,7 +234,7 @@ Full details: [`test-log.md`](test-log.md).
 - **Entirely empty column** (`06_entirely_empty_column.csv`): flagged as 100% empty, no crash, no format fix changes anything, and the AI receives no samples for it.
 - **Records that differ only in letter case** (`07_case_only_duplicates.csv`): detected as a case-insensitive duplicate (not an exact one), removed only after approval, first record kept, removal logged.
 
-These are automated: `pytest -q` → **48 passed** (on pandas 3.0 + Streamlit 1.68, and on pandas 2.2 + Streamlit 1.50). AI error handling (invalid JSON, invented fixes, 401, 429, no key) is tested with simulated Groq replies.
+These are automated: `pytest -q` → **49 passed** (on pandas 3.0 + Streamlit 1.68, and on pandas 2.2 + Streamlit 1.50). AI error handling (invalid JSON, invented fixes, 401, 429, no key) is tested with simulated Groq replies.
 
 **Part B: live Groq runs on the deployed app — 8 / 8 PASS** (model `openai/gpt-oss-120b`, 8 Dec 2026; raw AI replies in `docs/live-runs/`):
 - Rule suggestions on the sample: all suggestions in 6 runs used valid fix codes; the validator rejected none.
@@ -298,7 +298,7 @@ Click **Use sample CSV** to try it without uploading anything.
 
 Above the original and the cleaned table there are two ways to search. Neither one changes the data.
 - **🔍 By name:** type part of a name. Letter case and extra spaces don't matter, so `priya raman` also finds `  PRIYA   Raman `. Tick **Search all columns** to search phone, email, city and dates too. This runs in pandas, with no AI.
-- **💬 Ask in plain English (AI):** type a request such as *coimbatore city, signed up in the first month*. The AI turns it into a filter (city = Coimbatore / Kovai / Coimbatur / coimbatore, signup month = January) and the app shows **Understood as: …** so you can check it. pandas then finds the rows. Only your question and the list of city names go to the AI, never the rows. Unknown cities, impossible months and invented filter names are dropped with a visible note.
+- **💬 Ask in plain English (AI):** type a request such as *coimbatore city, signed up in the first month*. The AI turns it into a filter (city = Coimbatore / Kovai / Coimbatur / coimbatore, signup month = January) and the app shows **Understood as: …** so you can check it. pandas then finds the rows. Only your question and the list of city names go to the AI, never the rows. Unknown cities, impossible months and invented filter names are dropped with a visible note. The AI sometimes leaves out local names (live, it skipped *Kovai* for Coimbatore), so the app also adds every spelling that the AI city mapping sends to the same city and lists what it added.
 
 Tests: `pip install -r requirements-dev.txt && pytest -q`
 Regenerate the dataset: `python scripts/generate_data.py`

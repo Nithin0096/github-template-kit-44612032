@@ -204,3 +204,14 @@ def test_filter_never_changes_data_and_empty_city_list_matches_nothing():
 def test_describe_filter_is_readable():
     text = cleaner.describe_filter({"city_values": ["Coimbatore", "Kovai"], "signup_month": 5})
     assert text == "city is Coimbatore / Kovai · signup month is May"
+
+
+def test_city_mapping_fills_in_local_names_the_ai_search_missed():
+    df = cleaner.load_csv((DATA / "messy_contacts.csv").read_bytes())
+    cities = [v["value"] for v in cleaner.city_values_payload(df)]
+    mapping = {"Kovai": "Coimbatore", "Coimbatur": "Coimbatore", "Madras": "Chennai"}
+    spec, added = cleaner.expand_city_values({"city_values": ["Coimbatore", "Coimbatur", "coimbatore"], "signup_month": 4}, cities, mapping)
+    assert added == ["Kovai"]
+    assert len(cleaner.apply_filter(df, spec)[0]) == 4      # 1 row without Kovai
+    same, none_added = cleaner.expand_city_values({"signup_month": 4}, cities, mapping)
+    assert none_added == [] and same == {"signup_month": 4}
