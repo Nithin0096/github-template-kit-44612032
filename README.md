@@ -2,7 +2,7 @@
 
 A Streamlit app that finds problems in a messy contacts CSV, asks an LLM (via the Groq API) to **suggest** cleaning rules, lets you **approve or reject** each one, and then runs only the approved fixes **with pandas**. You download a cleaned CSV and a log of every change.
 
-**Live app:** _add your Streamlit Community Cloud link here after deploying_
+**Live app:** https://nithin0096-messy-data-cleaning-project-app-ahpkfr.streamlit.app/
 
 > The AI suggests. You approve. pandas executes. Nothing changes without your approval.
 
@@ -173,7 +173,7 @@ Regenerate the dataset: `python scripts/generate_data.py`
 1. Push this repo to GitHub.
 2. Go to share.streamlit.io → **Create app** → pick the repo, branch `main`, main file `app.py`.
 3. **Advanced settings → Secrets**, paste: `GROQ_API_KEY = "gsk_..."`
-4. Deploy, then put the link at the top of this README.
+4. Deploy. This repo is deployed at https://nithin0096-messy-data-cleaning-project-app-ahpkfr.streamlit.app/
 
 ## Project structure
 
