@@ -109,7 +109,7 @@ Output format for rules (JSON mode):
 
 The app shows the exact prompt sent and the raw reply for every call ("What was sent to the AI, and what it returned").
 
-**Model used:** `llama-3.3-70b-versatile` on Groq (a current production model; temperature 0.1, JSON mode for rules and city mapping). It can be changed with a `GROQ_MODEL` secret without touching code.
+**Model used:** `openai/gpt-oss-120b` on Groq, a current production model. It runs with temperature 0.2, low reasoning effort (the reasoning is not returned), and JSON mode for rules and city mapping. I first built with `llama-3.3-70b-versatile`, but Groq retired it for free-tier keys in August 2026 and the live app returned "model not found", so I switched to Groq's recommended replacement. It can be changed with a `GROQ_MODEL` secret without touching code.
 
 ---
 
