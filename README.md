@@ -6,6 +6,14 @@ A Streamlit app that finds problems in a messy contacts CSV, asks an LLM (via th
 
 > The AI suggests. You approve. pandas executes. Nothing changes without your approval.
 
+## Demo
+
+[![Demo of the Messy Data Cleaning Assistant: name search, quality report, AI suggestions, approving each rule, city mapping, applying the fixes, cleaning log and plain-English search](docs/demo.gif)](docs/demo.mp4)
+
+*Preview at 2× speed.* **▶ [Watch the full 58-second demo (MP4)](docs/demo.mp4)**
+
+The recording is from the live app. It loads the sample and runs a name search, shows the quality report (74.4 / 100), gets the AI suggestions and approves each rule card, reviews the city mapping, then applies the fixes with pandas: 130 → 120 rows, score 74.4 → 98.3, 461 cells changed. It ends with the cleaning log and a plain-English search on the cleaned data.
+
 ---
 
 ## Problem and dataset source
@@ -323,6 +331,7 @@ data/test_inputs/      10 edge-case CSVs
 scripts/generate_data.py  Dataset generator
 scripts/score_live_runs.py  Recomputes Prompt-check numbers from saved live runs
 docs/live-runs/        Raw Groq replies from the live tests (v1 vs v2, edge cases)
+docs/demo.gif, demo.mp4  Demo recording of the live app (GIF preview + full MP4)
 tests/                 pytest: pandas core, AI-output handling, end-to-end app test
 test-log.md            Test results (pass / fail) and prompt re-test
 .env.example           Template for the API key (no secrets)
