@@ -8,9 +8,9 @@ A Streamlit app that finds problems in a messy contacts CSV, asks an LLM (via th
 
 ## Demo
 
-[![Demo of the Messy Data Cleaning Assistant: name search, quality report, AI suggestions, approving each rule, city mapping, applying the fixes, cleaning log and plain-English search](docs/demo.gif)](docs/demo.mp4)
+[![Demo of the Messy Data Cleaning Assistant: name search, quality report, AI suggestions, approving each rule, city mapping, applying the fixes, cleaning log and plain-English search](docs/demo.gif)](https://github.com/Nithin0096/messy-data-cleaning-project/raw/main/docs/demo.mp4)
 
-*Preview at 2× speed.* **▶ [Watch the full 58-second demo (MP4)](docs/demo.mp4)**
+*Preview at 2× speed.* **⬇ [Download the full 58-second demo (MP4, 1.9 MB)](https://github.com/Nithin0096/messy-data-cleaning-project/raw/main/docs/demo.mp4)**
 
 The recording is from the live app. It loads the sample and runs a name search, shows the quality report (74.4 / 100), gets the AI suggestions and approves each rule card, reviews the city mapping, then applies the fixes with pandas: 130 → 120 rows, score 74.4 → 98.3, 461 cells changed. It ends with the cleaning log and a plain-English search on the cleaned data.
 
