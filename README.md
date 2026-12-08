@@ -228,19 +228,20 @@ The app shows the exact prompt sent and the raw reply for every call ("What was 
 
 Full details: [`test-log.md`](test-log.md).
 
-**Part A: pandas, validation and error handling — 20 / 20 PASS.** Includes both required edge cases:
+**Part A: pandas, validation and error handling — 21 / 21 PASS.** Includes both required edge cases:
 - **Entirely empty column** (`06_entirely_empty_column.csv`): flagged as 100% empty, no crash, no format fix changes anything, and the AI receives no samples for it.
 - **Records that differ only in letter case** (`07_case_only_duplicates.csv`): detected as a case-insensitive duplicate (not an exact one), removed only after approval, first record kept, removal logged.
 
 These are automated: `pytest -q` → **40 passed** (on pandas 3.0 + Streamlit 1.68, and on pandas 2.2 + Streamlit 1.50). AI error handling (invalid JSON, invented fixes, 401, 429, no key) is tested with simulated Groq replies.
 
-**Part B: live Groq runs on the deployed app — 7 / 7 PASS** (model `openai/gpt-oss-120b`, 8 Dec 2026; raw AI replies in `docs/live-runs/`):
+**Part B: live Groq runs on the deployed app — 8 / 8 PASS** (model `openai/gpt-oss-120b`, 8 Dec 2026; raw AI replies in `docs/live-runs/`):
 - Rule suggestions on the sample: all suggestions in 6 runs used valid fix codes; the validator rejected none.
 - City mapping: every real variant mapped correctly in 6/6 runs. The validator caught a made-up variant (`"hyd..."`) and a no-op (`Delhi → Delhi`). `New Delhi → Delhi` is flagged for human review.
 - Report explanation: every number matched the pandas report; no invented numbers. One claim was misleading: it blamed low validity on invalid values rather than fixable ones.
 - Entirely empty column: the AI got no samples for it and suggested no email fix.
 - Case-only duplicates: the AI suggested the right fix. Applying it live took 3 → 2 rows and the score from 82.2 → 100.
 - Already-clean file: the AI returned no rules and no mappings.
+- Full demo run with human decisions (New Delhi unticked; 3 suggestions rejected): 130 → 120 rows, quality score 74.4 → 97.7, 423 cells changed, all logged.
 
 Two real failures on the first deploy were handled with clear messages: a wrong key (401) and a retired model (404). The 404 is why the app now uses `openai/gpt-oss-120b`.
 
