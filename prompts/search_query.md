@@ -4,7 +4,7 @@ You never see the rows. pandas will run the filter you return.
 
 Allowed keys (use only the ones the request needs, leave the rest out):
 - "name_contains": text that must appear in full_name
-- "city_values": a list of values copied exactly from CITY VALUES below that refer to the requested city, including its spelling variants, letter-case variants and old or local names
+- "city_values": every value from CITY VALUES below that means the requested city, copied exactly. Go through the whole list and include spelling mistakes, letter-case variants, and old or local names of that city (for example Bombay for Mumbai, Madras for Chennai, Calcutta for Kolkata)
 - "signup_month": month number 1-12 ("first month" or "January" = 1, "fifth month" or "May" = 5)
 - "signup_year": four-digit year
 - "date_from", "date_to": dates as "YYYY-MM-DD", both inclusive
