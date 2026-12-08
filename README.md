@@ -117,13 +117,21 @@ The app shows the exact prompt sent and the raw reply for every call ("What was 
 
 Full details: [`test-log.md`](test-log.md).
 
-**Part A: pandas, validation and error handling — 17 / 17 PASS.** Includes both required edge cases:
+**Part A: pandas, validation and error handling — 19 / 19 PASS.** Includes both required edge cases:
 - **Entirely empty column** (`06_entirely_empty_column.csv`): flagged as 100% empty, no crash, no format fix changes anything, and the AI receives no samples for it.
 - **Records that differ only in letter case** (`07_case_only_duplicates.csv`): detected as a case-insensitive duplicate (not an exact one), removed only after approval, first record kept, removal logged.
 
-These are automated: `pytest -q` → **35 passed** (on pandas 3.0 + Streamlit 1.68, and on pandas 2.2 + Streamlit 1.50). AI error handling (invalid JSON, invented fixes, 401, 429, no key) is tested with simulated Groq replies.
+These are automated: `pytest -q` → **37 passed** (on pandas 3.0 + Streamlit 1.68, and on pandas 2.2 + Streamlit 1.50). AI error handling (invalid JSON, invented fixes, 401, 429, no key) is tested with simulated Groq replies.
 
-**Part B: live Groq runs — to be filled in** after running with a real key (7 checks listed in `test-log.md`).
+**Part B: live Groq runs on the deployed app — 7 / 7 PASS** (model `openai/gpt-oss-120b`, 8 Dec 2026; raw AI replies in `docs/live-runs/`):
+- Rule suggestions on the sample: all suggestions in 6 runs used valid fix codes; the validator rejected none.
+- City mapping: every real variant mapped correctly in 6/6 runs. The validator caught a made-up variant (`"hyd..."`) and a no-op (`Delhi → Delhi`). `New Delhi → Delhi` is flagged for human review.
+- Report explanation: every number matched the pandas report; no invented numbers. One claim was misleading: it blamed low validity on invalid values rather than fixable ones.
+- Entirely empty column: the AI got no samples for it and suggested no email fix.
+- Case-only duplicates: the AI suggested the right fix. Applying it live took 3 → 2 rows and the score from 82.2 → 100.
+- Already-clean file: the AI returned no rules and no mappings.
+
+Two real failures on the first deploy were handled with clear messages: a wrong key (401) and a retired model (404). The 404 is why the app now uses `openai/gpt-oss-120b`.
 
 ---
 
@@ -133,7 +141,14 @@ These are automated: `pytest -q` → **35 passed** (on pandas 3.0 + Streamlit 1.
 
 **Measured with:** the app's *Prompt check* table, computed in code after each run: rules returned, valid, rejected by validator, valid-but-change-nothing, and issue columns covered.
 
-**Result:** _fill in from `test-log.md` after the live runs: did v2 reduce rejected rules or improve coverage? Report it honestly, including "no difference"._
+**Result (3 live runs each on the sample):**
+
+| Prompt | Rules returned | Rejected by validator | Valid but change nothing | Issue columns covered |
+|---|---|---|---|---|
+| v1 | 11 / 10 / 10 | 0 / 0 / 0 | 1 / 1 / 0 | 6/6, **5/6**, 6/6 |
+| v2 | 8 / 13 / 10 | 0 / 0 / 0 | 0 / 1 / 1 | 6/6, 6/6, 6/6 |
+
+**Honest verdict: slightly better coverage, not conclusive.** The problem the change targeted, invented fix codes, never happened with either version, so the example had nothing to fix there. The only difference was that v1 skipped the date column in one run and v2 never did. With 3 runs each, that could be chance. Both versions sometimes gave wrong *examples*: v1 made up a "John Doe" row, and v2 claimed `31/02/2024 → 2024-02-31`. That is exactly why pandas, not the AI, does the work and shows the real before/after. v2 stays the default.
 
 ---
 
@@ -148,7 +163,9 @@ These are automated: `pytest -q` → **35 passed** (on pandas 3.0 + Streamlit 1.
 - **No secrets in code.** `GROQ_API_KEY` is read from Streamlit secrets or `.env`; both are git-ignored. Only `.env.example` is committed.
 - **No real data.** The dataset is synthetic with reserved example domains.
 
-Fixes the AI suggested that I rejected in my run: _fill in (see `test-log.md`)._
+AI suggestions rejected or flagged in the live runs (details in `test-log.md`):
+- **Auto-rejected by the validator:** the city variant `"hyd..."`, which doesn't exist in the data, and `Delhi → Delhi`, which changes nothing.
+- **Flagged for a human to reject:** `New Delhi → Delhi` (a different place, not a spelling variant); `trim_whitespace` on phone (pandas shows it changes 0 cells); `blank_invalid_email` (destructive); `fill_missing_unknown` (writes "Unknown" into the data).
 
 ---
 
@@ -185,6 +202,8 @@ prompts/               All prompts (system, rules v1 + v2, city mapping, explana
 data/messy_contacts.csv   Synthetic sample (130 rows)
 data/test_inputs/      10 edge-case CSVs
 scripts/generate_data.py  Dataset generator
+scripts/score_live_runs.py  Recomputes Prompt-check numbers from saved live runs
+docs/live-runs/        Raw Groq replies from the live tests (v1 vs v2, edge cases)
 tests/                 pytest: pandas core, AI-output handling, end-to-end app test
 test-log.md            Test results (pass / fail) and prompt re-test
 .env.example           Template for the API key (no secrets)
