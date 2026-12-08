@@ -1,0 +1,15 @@
+{"prompt": "v2", "model": "openai/gpt-oss-120b", "date": "2026-12-08",
+ "runs": [
+  {"file": "07_case_only_duplicates.csv",
+   "rules_raw": {"rules":[{"column":"full_name","issue":"Names have inconsistent capitalization","fix":"title_case","example_before":"AAAAA AAAAA","example_after":"Aaaaa Aaaaa"},{"column":"email","issue":"Emails have inconsistent capitalization","fix":"lowercase_email","example_before":"Aaaaa.Aaaaa@Aaaaaaa.aaa","example_after":"aaaaa.aaaaa@aaaaaaa.aaa"},{"column":"city","issue":"City names have inconsistent capitalization","fix":"title_case","example_before":"chennai","example_after":"Chennai"},{"column":"ALL","issue":"Case-insensitive duplicate rows present","fix":"drop_case_insensitive_duplicates","example_before":"(duplicate row)","example_after":"(duplicate removed)"}]},
+   "city_raw": {"mappings":[{"variant":"chennai","standard":"Chennai"}]},
+   "applied_in_live_app": "all 5 cards approved (test file) -> rows 3 -> 2, score 82.2 -> 100.0, 3 cells changed, 1 row removed (D002), 5 steps logged"},
+  {"file": "06_entirely_empty_column.csv",
+   "payload_email_entry": {"missing": 20, "missing_pct": 100.0, "non_standard": 0, "invalid": 0, "entirely_empty": true, "samples": [], "samples_masked": true},
+   "rules_raw": {"rules":[{"column":"full_name","issue":"Names have inconsistent capitalization and extra spaces","fix":"title_case","example_before":"  aaaa   AAAaa","example_after":"Aaaa Aaaa"},{"column":"city","issue":"City names have inconsistent capitalization","fix":"title_case","example_before":"pune","example_after":"Pune"},{"column":"phone","issue":"Phone numbers use mixed formats and lengths","fix":"standardize_phone","example_before":"99999-99999","example_after":"+919999999999"},{"column":"signup_date","issue":"Signup dates are in various readable formats","fix":"standardize_date","example_before":"Apr 24, 2023","example_after":"2023-04-24"}]},
+   "city_raw": {"mappings":[{"variant":"pune","standard":"Pune"},{"variant":"PUNE","standard":"Pune"},{"variant":"Banglore","standard":"Bengaluru"},{"variant":"BENGALURU","standard":"Bengaluru"},{"variant":"Bangalore","standard":"Bengaluru"},{"variant":"Madras","standard":"Chennai"},{"variant":"Kolkatta","standard":"Kolkata"},{"variant":"Calcutta","standard":"Kolkata"},{"variant":"Bombay","standard":"Mumbai"}]}},
+  {"file": "08_already_clean.csv",
+   "rules_raw": {"rules": []},
+   "city_raw": {"mappings": []}}
+ ]
+}
