@@ -1,0 +1,20 @@
+# Secrets — never commit
+.env
+.streamlit/secrets.toml
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+
+# Downloads from the app
+*_cleaned.csv
+cleaning_log.csv
+cleaning_report.json
