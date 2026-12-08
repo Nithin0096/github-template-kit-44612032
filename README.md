@@ -1,4 +1,4 @@
-ext # 🧹 Messy Data Cleaning Assistant (AI-60)
+# 🧹 Messy Data Cleaning Assistant (AI-60)
 
 A Streamlit app that finds problems in a messy contacts CSV, asks an LLM (via the Groq API) to **suggest** cleaning rules, lets you **approve or reject** each one, and then runs only the approved fixes **with pandas**. You download a cleaned CSV and a log of every change.
 
