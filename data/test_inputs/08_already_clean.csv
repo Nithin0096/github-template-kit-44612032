@@ -1,0 +1,16 @@
+record_id,full_name,phone,email,city,signup_date
+K001,Mohini Hayre,+918721168223,mohini.hayre1@example.com,Pune,2024-02-03
+K002,Ojas Chatterjee,+917374205677,ojas.chatterjee2@example.com,Delhi,2024-05-19
+K003,Tripti Madan,+917418111530,tripti.madan3@example.com,Kolkata,2024-08-09
+K004,Amol Koshy,+919330012664,amol.koshy4@example.com,Coimbatore,2024-12-15
+K005,Anvi Sawhney,+917678840004,anvi.sawhney5@example.com,Chennai,2024-07-12
+K006,Madhav Prabhakar,+917566996713,madhav.prabhakar6@example.com,Kolkata,2024-04-04
+K007,Riya Swaminathan,+918220260329,riya.swaminathan7@example.com,Chennai,2024-08-14
+K008,Abhiram Tiwari,+919468732477,abhiram.tiwari8@example.com,Chennai,2024-08-11
+K009,Manya Ganesan,+918642695746,manya.ganesan9@example.com,Delhi,2024-12-03
+K010,Quincy Radhakrishnan,+917602550126,quincy.radhakrishnan10@example.com,Hyderabad,2024-01-04
+K011,Vasatika Kapoor,+919203324731,vasatika.kapoor11@example.com,Chennai,2024-03-02
+K012,Varsha Reddy,+919415612922,varsha.reddy12@example.com,Bengaluru,2024-08-26
+K013,Indira Prashad,+917990147036,indira.prashad13@example.com,Mumbai,2024-06-29
+K014,Yachana Ravel,+919084003436,yachana.ravel14@example.com,Mumbai,2024-03-08
+K015,Advaith Magar,+917645129320,advaith.magar15@example.com,Hyderabad,2024-04-07
