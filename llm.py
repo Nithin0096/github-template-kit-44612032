@@ -216,7 +216,10 @@ def validate_city_mapping(data: object, allowed_values: list[str]) -> tuple[list
         if not isinstance(item, dict) or "variant" not in item or "standard" not in item:
             invalid.append({"suggestion": str(item)[:200], "reason": "Needs 'variant' and 'standard'"})
             continue
-        variant, standard = str(item["variant"]), str(item["standard"] or "").strip()
+        if not isinstance(item["variant"], str) or not isinstance(item["standard"], str):
+            invalid.append({"suggestion": json.dumps(item)[:200], "reason": "City names must be strings"})
+            continue
+        variant, standard = item["variant"], item["standard"].strip()
         if variant not in allowed:
             reason = "Variant is not a value in the city column"
         elif not standard or len(standard) > 60:
