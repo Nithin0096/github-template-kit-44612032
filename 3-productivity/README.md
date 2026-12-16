@@ -31,4 +31,4 @@ Nithin S.
 
 ## What was verified
 
-The [test log](../test-log.md) records six exact duplicates and four case-only duplicates. Removing those ten rows reconciles the [demo figures](../README.md#demo) because 130 − 6 − 4 = 120. The score and changed-cell count come from the recorded demo. The score measures data quality, and cannot establish whether a city mapping is geographically correct.
+The [test log](../4-mini-project/test-log.md) records six exact duplicates and four case-only duplicates. Removing those ten rows reconciles the [demo figures](../4-mini-project/README.md#demo) because 130 − 6 − 4 = 120. The score and changed-cell count come from the recorded demo. The score measures data quality, and cannot establish whether a city mapping is geographically correct.

@@ -14,7 +14,7 @@ These before/after pairs illustrate revisions for the contacts app. The first fo
 
 **Check** — A phone rule uses standardize_phone. Reject a made-up fix code.
 
-[App prompt](../prompts/suggest_rules_v2.md) · [Score 1/5 → 5/5](score-sheet.md)
+[App prompt](../4-mini-project/prompts/suggest_rules_v2.md) · [Score 1/5 → 5/5](score-sheet.md)
 
 ## 2. City names
 
@@ -28,7 +28,7 @@ These before/after pairs illustrate revisions for the contacts app. The first fo
 
 **Check** — Accept Kovai → Coimbatore. Flag New Delhi → Delhi for review.
 
-[App prompt](../prompts/city_mapping.md) · [Score 1/5 → 5/5](score-sheet.md)
+[App prompt](../4-mini-project/prompts/city_mapping.md) · [Score 1/5 → 5/5](score-sheet.md)
 
 ## 3. Quality summary
 
@@ -42,7 +42,7 @@ These before/after pairs illustrate revisions for the contacts app. The first fo
 
 **Check** — Do not invent percentages or suggest guessing missing emails.
 
-[App prompt](../prompts/explain_report.md) · [Score 1/5 → 5/5](score-sheet.md)
+[App prompt](../4-mini-project/prompts/explain_report.md) · [Score 1/5 → 5/5](score-sheet.md)
 
 ## 4. Contact search
 
@@ -56,7 +56,7 @@ These before/after pairs illustrate revisions for the contacts app. The first fo
 
 **Check** — For Coimbatore in January, check month 1 and include Kovai when listed.
 
-[App prompt](../prompts/search_query.md) · [Score 1/5 → 5/5](score-sheet.md)
+[App prompt](../4-mini-project/prompts/search_query.md) · [Score 1/5 → 5/5](score-sheet.md)
 
 ## 5. Review a proposed fix
 

@@ -6,7 +6,7 @@
 
 ## Bug found
 
-The [validator](../llm.py) called `str()` before checking the types. For the input below it accepted the literal text `['Coimbatore']` as a city name. That could put brackets and quotes into the exported CSV if approved.
+The [validator](../4-mini-project/llm.py) called `str()` before checking the types. For the input below it accepted the literal text `['Coimbatore']` as a city name. That could put brackets and quotes into the exported CSV if approved.
 
 ```json
 {"variant": "Kovai", "standard": ["Coimbatore"]}
@@ -27,4 +27,4 @@ variant, standard = item["variant"], item["standard"].strip()
 
 The [Python regression test](test_city_mapping.py) failed on the original function and passed on the patched function in isolation. It rejects a list and a numeric variant, then accepts the text mapping from Kovai to Coimbatore.
 
-After installing the development requirements, run from the repository root with `python -m pytest -q 2-ai-coding/test_city_mapping.py`.
+From the repository root, install dependencies with `python -m pip install -r 4-mini-project/requirements-dev.txt`. Run the regression with `python -m pytest -q 2-ai-coding/test_city_mapping.py`.

@@ -14,4 +14,4 @@ I learned to check three things separately. Can Python read the response? Will t
 
 ## What I would improve
 
-I would build a small set of reviewed city pairs, including both aliases and places that must stay separate. I would count incorrect merges and missed aliases independently before changing the default prompt. The [six recorded runs](test-log.md) give me a starting point for that comparison.
+I would build a small set of reviewed city pairs, including both aliases and places that must stay separate. I would count incorrect merges and missed aliases independently before changing the default prompt. The [six recorded runs](4-mini-project/test-log.md) give me a starting point for that comparison.
